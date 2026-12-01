@@ -1,0 +1,1443 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>날씨 정보 모바일 웹앱</title><style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#e9eff6;color:#172e4e;
+ font:15px/1.65 system-ui,"Malgun Gothic",sans-serif
+}
+header{
+ background:#0a1d36;color:white;
+ padding:24px clamp(15px,4vw,48px)
+}
+header small{color:#90c9ff;letter-spacing:.12em}
+h1,h2,h3,p{margin:0 0 12px}
+header h1{font-size:clamp(23px,3vw,34px)}
+header p{color:#c6d6ef}
+main{max-width:1600px;margin:auto;padding:20px}
+.panel{
+ background:white;border:1px solid #cbd6e4;
+ border-radius:12px;padding:18px;min-width:0
+}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.studio{
+ display:grid;grid-template-columns:minmax(280px,1fr)
+ minmax(0,1.5fr);gap:16px;margin-top:16px
+}
+.actions,nav{display:flex;flex-wrap:wrap;gap:7px}
+button{
+ font:inherit;font-weight:650;cursor:pointer;
+ padding:9px 13px;border:1px solid #bac9dc;
+ border-radius:7px;color:#234d7b;background:white
+}
+button.primary,button.active{
+ background:#1554b5;color:white;border-color:#1554b5
+}
+button:hover{filter:brightness(.96)}
+.prompt{
+ background:#eef4fc;border-left:4px solid #1554b5;
+ padding:15px;white-space:pre-wrap;border-radius:6px
+}
+.kicker{
+ font-size:11px;font-weight:800;
+ color:#315b94;letter-spacing:.12em
+}
+iframe{
+ width:100%;height:760px;border:1px solid #cbd6e4;
+ border-radius:9px;background:white;margin-top:12px
+}
+pre{
+ background:#122238;color:#e3ecfa;padding:15px;
+ border-radius:8px;max-height:480px;overflow:auto;
+ font:12px/1.6 monospace;white-space:pre
+}
+.note{font-size:12px;color:#58708b}
+@media(max-width:800px){
+ main{padding:10px}
+ .grid,.studio{grid-template-columns:1fr}
+ .panel{padding:13px}
+}
+</style></head><body>
+ <header>
+  <small>GPT PROMPT BASED MOBILE WEB APP LAB</small>
+  <h1>날씨 정보 모바일 웹앱</h1>
+  <p>6단계 개발 실습 · 실행 · 소스 코드 · 응용 과제</p>
+  <button id="saveAll" class="primary">전체 실습 ZIP 저장</button>
+ </header>
+
+ <main>
+  <nav id="tabs"></nav>
+
+  <div class="studio">
+   <section class="panel">
+    <p class="kicker" id="number"></p>
+    <h2 id="title"></h2>
+
+    <h3>학습 목표</h3><p id="objective"></p>
+    <h3>핵심 문법</h3><p id="concept"></p>
+
+    <h3>실습 절차</h3>
+    <p>1. GPT 프롬프트를 복사한다.<br>
+       2. ChatGPT에 입력하여 소스를 생성한다.<br>
+       3. 생성한 코드를 HTML로 저장한다.<br>
+       4. 실행 화면에서 기능을 확인한다.<br>
+       5. 제공된 예제 소스와 비교한다.</p>
+
+    <h3>GPT 프롬프트</h3>
+    <div class="prompt" id="prompt"></div>
+    <button id="copyPrompt">프롬프트 복사</button>
+
+    <h3 style="margin-top:20px">응용 실습</h3>
+    <p id="exercise"></p>
+   </section>
+
+   <section class="panel">
+    <p class="kicker">LIVE EXECUTION</p>
+    <h2>단계별 실행 화면</h2>
+
+    <div class="actions">
+     <button id="restart">다시 실행</button>
+     <button id="saveStep" class="primary">현재 단계 HTML 저장</button>
+    </div>
+
+    <p class="note">
+     실제 API 및 GPS는 독립 실행 HTML을 저장한 후
+     localhost 또는 HTTPS 환경에서 실습하세요.
+    </p>
+
+    <iframe id="appFrame"
+     title="단계별 실행"
+     sandbox="allow-scripts allow-downloads allow-modals">
+    </iframe>
+   </section>
+  </div>
+
+  <section class="panel" style="margin-top:16px">
+   <p class="kicker">SOURCE CODE</p>
+   <h2>현재 단계 전체 소스</h2>
+   <button id="copySource">소스 복사</button>
+   <pre id="sourceCode"></pre>
+   <p id="status" role="status"></p>
+  </section>
+ </main><script>const COURSES={"weather":{"name":"날씨 정보 모바일 웹앱","prefix":"weather","lessons":[["기본 날씨 화면","HTML과 CSS를 활용한 날씨 카드 설계","HTML, CSS, Flexbox, Grid","학습용 서울 날씨 데이터를 사용해 현재 기온, 날씨 상태, 최고·최저 기온, 습도, 풍속, 체감온도를 표시하는 반응형 HTML 앱을 작성해 줘. 외부 API는 사용하지 말고 주요 코드에 한글 주석을 작성할 것.","날씨 카드의 색상과 글자 크기를 변경한다."],["지역별 날씨 변경","JavaScript 객체 배열과 이벤트 처리","Array, Object, change, textContent","STEP 01을 확장하여 서울, 부산, 제주, 대전의 날씨 데이터를 객체 배열에 저장하고 지역 선택 메뉴에 따라 날씨 화면을 변경해 줘.","새로운 지역의 모의 날씨 데이터를 추가한다."],["시간별 및 주간 예보","배열을 반복하여 그래프와 예보를 시각화","map(), forEach(), SVG, 배열","STEP 02에 24시간 기온과 강수확률, 7일간의 최고·최저 기온 및 강수확률을 표시하고 SVG 기온 그래프를 구현해 줘.","시간별 데이터의 최고기온과 최저기온을 찾는다."],["실제 날씨 API 연동","Fetch API를 활용한 외부 JSON 처리","fetch(), async/await, URLSearchParams","STEP 03에 Open-Meteo API를 연동하여 위도·경도로 현재 날씨와 예보를 조회해 줘. 모의 데이터 모드도 유지하고 API 오류를 명확히 표시할 것.","개발자 도구의 Network 탭에서 JSON 응답을 분석한다."],["GPS와 즐겨찾기","현재 위치 및 브라우저 저장소 활용","Geolocation, localStorage, JSON","STEP 04에 현재 위치 날씨 조회 및 즐겨찾기 기능을 추가해 줘. 위치 권한을 확인하고 즐겨찾기를 localStorage에 저장할 것.","즐겨찾기를 추가하고 브라우저 재실행 후 확인한다."],["최종 날씨 앱 완성","도시 검색, 단위 변경, 오류 처리 통합","Geocoding API, 비동기 통신, 예외 처리","STEP 01~05를 통합하고 Open-Meteo Geocoding API 도시 검색, 섭씨·화씨 변경, 새로고침, 조회 시각과 데이터 출처 표시 기능을 추가해 줘.","새로운 도시의 날씨를 검색하고 단위를 변경한다."]]}};
+const APP_CSS="\n*{box-sizing:border-box}\nbody{\n margin:0;background:#e9eff6;color:#172e4e;\n font:14px/1.5 system-ui,\"Malgun Gothic\",sans-serif\n}\nheader{background:#0a1d36;color:white;padding:18px}\nheader small{color:#90c9ff}\nheader h1{font-size:23px;margin:5px 0}\nmain{max-width:1200px;margin:auto;padding:16px}\nh2,h3,p{margin:0 0 10px}\nh2{font-size:19px}\n.layout{\n display:grid;grid-template-columns:minmax(240px,.85fr)\n minmax(0,1.5fr);gap:14px;align-items:start\n}\n.panel{\n background:white;border:1px solid #cbd6e4;\n border-radius:12px;padding:15px;min-width:0\n}\n.controls{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0}\nbutton,input,select{font:inherit;color:inherit}\nbutton{\n background:#fff;border:1px solid #bac9dc;\n border-radius:7px;padding:9px 12px;\n font-weight:650;cursor:pointer\n}\nbutton.primary{background:#1554b5;color:white;border-color:#1554b5}\nbutton:disabled{opacity:.5;cursor:default}\ninput,select{\n width:100%;padding:9px;border:1px solid #bac9dc;\n border-radius:7px;background:#f9fbff;margin-top:4px\n}\nlabel{display:block;margin-bottom:10px;font-size:13px;font-weight:650}\n.note{font-size:12px;color:#58708b}\n.status{\n padding:10px;background:#eef4fc;border-radius:7px;\n margin:8px 0;overflow-wrap:anywhere\n}\n.hero{\n background:linear-gradient(135deg,#124ca4,#377fd3);\n color:white;padding:22px;border-radius:14px;margin-bottom:14px\n}\n.temp{font-size:56px;line-height:1.2;font-weight:800}\n.metrics{\n display:grid;grid-template-columns:repeat(3,1fr);gap:9px;\n margin-top:15px\n}\n.metric{\n padding:10px;border-radius:7px;background:#ffffff20\n}\n.metric strong{display:block;font-size:18px}\n.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}\n.hourly{display:flex;gap:8px;overflow:auto;padding:8px 0}\n.hour{\n min-width:76px;text-align:center;padding:10px;\n border:1px solid #dce5ee;border-radius:8px\n}\n.daily-row{\n display:grid;grid-template-columns:1fr 1fr 1fr 1fr;\n gap:7px;padding:10px 0;border-bottom:1px solid #dce5ee\n}\n.daily-row:last-child{border:0}\nsvg{display:block;width:100%;height:auto}\n#realMap{height:420px;border-radius:9px}\n#graph{border-radius:9px;overflow:hidden;background:#f2f4f1}\n.summary{\n display:grid;grid-template-columns:1fr 1fr;\n gap:10px;margin:12px 0\n}\n.summary div{\n padding:12px;border:1px solid #dce5ee;\n border-radius:9px;background:#f8fbff\n}\n.summary strong{display:block;font-size:23px;color:#1554b5}\n.list-item{padding:9px 0;border-bottom:1px solid #dce5ee}\n.badge{\n display:inline-block;font-size:12px;font-weight:700;\n padding:4px 9px;background:#dceafe;border-radius:14px\n}\n[hidden]{display:none!important}\n@media(max-width:730px){\n main{padding:10px}.layout{grid-template-columns:1fr}\n #realMap{height:350px}.hero{padding:16px}\n .temp{font-size:48px}\n}\n";
+function helpers(){
+ const $=id=>document.getElementById(id);
+
+ function add(parent,tag,text,cls){
+  const el=document.createElement(tag);
+  if(text!==undefined)el.textContent=text;
+  if(cls)el.className=cls;
+  parent.append(el);
+  return el;
+ }
+
+ function load(key,fallback){
+  try{
+   const v=localStorage.getItem(key);
+   return v?JSON.parse(v):fallback;
+  }catch{return fallback}
+ }
+
+ function store(key,value){
+  try{
+   localStorage.setItem(key,JSON.stringify(value));
+   return true;
+  }catch{return false}
+ }
+
+ async function request(url){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),15000);
+
+  try{
+   const res=await fetch(url,{signal:controller.signal});
+   if(!res.ok)throw Error("HTTP "+res.status);
+   const data=await res.json();
+   if(data.error)throw Error(data.reason||"API 오류");
+   return data;
+  }finally{clearTimeout(timer)}
+ }
+
+ function location(){
+  return new Promise((resolve,reject)=>{
+   if(!navigator.geolocation){
+    reject(Error("현재 위치 기능을 지원하지 않습니다."));
+    return;
+   }
+
+   navigator.geolocation.getCurrentPosition(
+    p=>resolve(p.coords),
+    e=>reject(Error(e.message)),
+    {enableHighAccuracy:false,timeout:12000}
+   );
+  });
+ }
+
+ function options(select,items){
+  select.replaceChildren();
+
+  for(const p of items){
+   const option=add(select,"option",p.name);
+   option.value=p.id;
+  }
+ }
+
+ return {$,add,load,store,request,location,options};
+}
+
+function weatherApp(level){
+ const {$,add,load,store,request,location,options}=helpers();
+
+ // 도시별 위도, 경도와 교육용 모의 데이터
+ const cities=[
+  {id:"seoul",name:"서울",lat:37.5665,lon:126.978,
+   t:23,h:56,w:8,code:2},
+  {id:"busan",name:"부산",lat:35.1796,lon:129.0756,
+   t:26,h:68,w:12,code:0},
+  {id:"jeju",name:"제주",lat:33.4996,lon:126.5312,
+   t:24,h:84,w:18,code:61},
+  {id:"daejeon",name:"대전",lat:36.3504,lon:127.3845,
+   t:22,h:60,w:6,code:3}
+ ];
+
+ let city=cities[0],data=null,unit="C",sequence=0;
+ let favorites=load("weather-lab-favorites",[]);
+ if(!Array.isArray(favorites))favorites=[];
+
+ // 날씨 코드 해석
+ function weatherName(code){
+  if(code==null)return "정보 없음";
+  if(code===0)return "맑음";
+  if(code<=2)return "구름 조금";
+  if(code===3)return "흐림";
+  if(code<=48)return "안개";
+  if(code<=57)return "이슬비";
+  if(code<=67)return "비";
+  if(code<=77)return "눈";
+  if(code<=82)return "소나기";
+  if(code<=86)return "눈 소나기";
+  return "뇌우";
+ }
+
+ function temperature(t){
+  if(t==null||!Number.isFinite(t))return "—";
+  return Math.round(unit==="F"?t*1.8+32:t)+"°"+unit;
+ }
+
+ function percent(x){
+  return x==null?"—":x+"%";
+ }
+
+ // STEP 01~03: 모의 데이터 생성
+ function mock(){
+  if(!Number.isFinite(city.t))return null;
+  const now=new Date();
+  const day=i=>{
+   const d=new Date(now);
+   d.setDate(d.getDate()+i);
+   return d.toISOString().slice(0,10);
+  };
+
+  return {
+   current:{
+    temperature_2m:city.t,
+    apparent_temperature:city.t-1,
+    relative_humidity_2m:city.h,
+    wind_speed_10m:city.w,
+    weather_code:city.code
+   },
+   hourly:{
+    time:Array.from({length:24},(_,i)=>
+     day(0)+"T"+String(i).padStart(2,"0")+":00"),
+    temperature_2m:Array.from({length:24},(_,i)=>
+     Math.round(city.t+5*Math.cos((i-14)*Math.PI/12)-3)),
+    precipitation_probability:Array.from({length:24},(_,i)=>
+     city.code>=51?60+i%4*10:10+i%3*10)
+   },
+   daily:{
+    time:Array.from({length:7},(_,i)=>day(i)),
+    temperature_2m_max:Array.from({length:7},(_,i)=>city.t+2+i%3),
+    temperature_2m_min:Array.from({length:7},(_,i)=>city.t-7-i%2),
+    weather_code:[city.code,0,2,61,3,2,0],
+    precipitation_probability_max:[20,10,30,80,40,20,10]
+   }
+  };
+ }
+
+ // 날씨 카드를 데이터로 갱신
+ function draw(){
+  const result=$("weatherResult");
+  result.replaceChildren();
+
+  if(!data){
+   add(result,"p","표시할 날씨 데이터가 없습니다.");
+   return;
+  }
+
+  const c=data.current,d=data.daily;
+  const hero=add(result,"section",undefined,"hero");
+
+  add(hero,"p",city.name);
+  add(hero,"div",temperature(c.temperature_2m),"temp");
+  add(hero,"h2",weatherName(c.weather_code));
+  add(hero,"p","최고 "+temperature(d.temperature_2m_max[0])
+   +" / 최저 "+temperature(d.temperature_2m_min[0]));
+
+  const metrics=add(hero,"div",undefined,"metrics");
+
+  for(const [name,value] of [
+   ["습도",percent(c.relative_humidity_2m)],
+   ["풍속",c.wind_speed_10m==null?"—":c.wind_speed_10m+" km/h"],
+   ["체감온도",temperature(c.apparent_temperature)]
+  ]){
+   const m=add(metrics,"div",undefined,"metric");
+   add(m,"small",name);add(m,"strong",value);
+  }
+
+  if(level<3)return;
+
+  add(result,"h3","시간별 기온 및 강수확률");
+
+  // 현재 시각 이후 최대 24시간 추출
+  const h=data.hourly;
+  let start=0;
+
+  if(c.time){
+   const index=h.time.findIndex(t=>t>=c.time.slice(0,13)+":00");
+   start=index<0?0:index;
+  }
+
+  const samples=h.time.slice(start,start+24).map((t,i)=>({
+   time:t.slice(11,16),
+   temp:h.temperature_2m[start+i],
+   rain:h.precipitation_probability[start+i]
+  }));
+
+  // SVG 기온 그래프 생성
+  const valid=samples.filter(v=>Number.isFinite(v.temp));
+
+  if(valid.length){
+   const ns="http://www.w3.org/2000/svg";
+   const svg=document.createElementNS(ns,"svg");
+   svg.setAttribute("viewBox","0 0 500 140");
+
+   const lo=Math.min(...valid.map(p=>p.temp))-1;
+   const hi=Math.max(...valid.map(p=>p.temp))+1;
+
+   const points=valid.map((p,i)=>
+    [20+i*460/Math.max(1,valid.length-1),
+     110-(p.temp-lo)*90/Math.max(1,hi-lo)]
+   );
+
+   const line=document.createElementNS(ns,"polyline");
+   line.setAttribute("points",points.map(p=>p.join(",")).join(" "));
+   line.setAttribute("fill","none");
+   line.setAttribute("stroke","#2875da");
+   line.setAttribute("stroke-width","3");
+   svg.append(line);
+
+   points.forEach(([x,y],i)=>{
+    if(i%4!==0&&i!==points.length-1)return;
+
+    const text=document.createElementNS(ns,"text");
+    text.setAttribute("x",x);
+    text.setAttribute("y",Math.max(10,y-8));
+    text.setAttribute("font-size","10");
+    text.setAttribute("text-anchor","middle");
+    text.setAttribute("fill","#334861");
+    text.textContent=temperature(valid[i].temp);
+    svg.append(text);
+   });
+
+   result.append(svg);
+  }
+
+  const hours=add(result,"div",undefined,"hourly");
+
+  samples.forEach(p=>{
+   const box=add(hours,"div",undefined,"hour");
+   add(box,"small",p.time);
+   add(box,"h3",temperature(p.temp));
+   add(box,"small","강수 "+percent(p.rain));
+  });
+
+  add(result,"h3","7일간 날씨");
+
+  d.time.forEach((t,i)=>{
+   const row=add(result,"div",undefined,"daily-row");
+   add(row,"span",t.slice(5));
+   add(row,"span",weatherName(d.weather_code[i]));
+   add(row,"span",temperature(d.temperature_2m_max[i])
+    +" / "+temperature(d.temperature_2m_min[i]));
+   add(row,"span",percent(d.precipitation_probability_max[i]));
+  });
+ }
+
+ // STEP 04: 실제 날씨 API 조회
+ async function refresh(){
+  const token=++sequence;
+  const live=level>=4&&$("mode").value==="live";
+
+  data=null;draw();
+
+  if(!live){
+   data=mock();
+   $("source").textContent="교육용 모의 날씨";
+   $("status").textContent=data?
+    "실제 현재 날씨가 아닌 실습용 데이터입니다.":
+    "검색 또는 GPS 지역은 실제 API 모드를 사용하세요.";
+   draw();return;
+  }
+
+  $("source").textContent="실제 API 조회 중";
+  $("status").textContent="Open-Meteo 서버에 요청 중입니다.";
+
+  const params=new URLSearchParams({
+   latitude:city.lat,
+   longitude:city.lon,
+   current:[
+    "temperature_2m","relative_humidity_2m",
+    "apparent_temperature","weather_code","wind_speed_10m"
+   ].join(","),
+   hourly:"temperature_2m,precipitation_probability",
+   daily:"weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+   timezone:"auto",
+   forecast_days:"7"
+  });
+
+  try{
+   const response=await request(
+    "https://api.open-meteo.com/v1/forecast?"+params
+   );
+
+   if(token!==sequence)return;
+
+   if(!response.current||!response.hourly||!response.daily){
+    throw Error("날씨 응답 형식 오류");
+   }
+
+   data=response;
+   $("source").textContent="실제 날씨 · Open-Meteo";
+   $("status").textContent="조회 시각: "+
+    new Date().toLocaleString()+" / 지역 시간대: "+
+    (data.timezone||"—");
+
+   draw();
+  }catch(error){
+   if(token!==sequence)return;
+   $("source").textContent="조회 실패";
+   $("status").textContent="API 오류: "+error.message+
+    ". 오프라인 실습 모드를 선택할 수 있습니다.";
+   data=null;draw();
+  }
+ }
+
+ // STEP 02: 지역 선택
+ if(level>=2){
+  options($("city"),cities);
+
+  $("city").onchange=()=>{
+   city=cities.find(p=>p.id===$("city").value);
+   refresh();
+  };
+ }
+
+ if(level>=4){
+  $("mode").onchange=refresh;
+  $("refresh").onclick=refresh;
+ }
+
+ // STEP 05: 현재 위치 및 즐겨찾기
+ if(level>=5){
+  function drawFavorites(){
+   const root=$("favorites");
+   root.replaceChildren();
+
+   favorites.forEach((p,i)=>{
+    const row=add(root,"div",undefined,"controls");
+    const open=add(row,"button",p.name);
+
+    open.onclick=()=>{
+     city=p;
+     $("city").selectedIndex=-1;
+     if(!Number.isFinite(p.t))$("mode").value="live";
+     refresh();
+    };
+
+    const del=add(row,"button","삭제");
+    del.onclick=()=>{
+     favorites.splice(i,1);
+     store("weather-lab-favorites",favorites);
+     drawFavorites();
+    };
+   });
+  }
+
+  $("favorite").onclick=()=>{
+   // 정확한 GPS 좌표는 즐겨찾기에 저장하지 않는다.
+   if(city.id==="gps"){
+    $("status").textContent="GPS 좌표는 즐겨찾기에 저장하지 않습니다.";
+    return;
+   }
+
+   if(!favorites.some(p=>p.id===city.id)){
+    favorites.push({...city});
+   }
+
+   const saved=store("weather-lab-favorites",favorites);
+
+   $("status").textContent=saved?
+    "즐겨찾기에 등록했습니다.":
+    "현재 세션에 등록했습니다. 브라우저 저장은 불가능합니다.";
+
+   drawFavorites();
+  };
+
+  $("gps").onclick=async()=>{
+   try{
+    $("status").textContent="현재 위치 권한을 확인합니다.";
+
+    const coords=await location();
+
+    city={
+     id:"gps",name:"현재 위치",
+     lat:coords.latitude,lon:coords.longitude
+    };
+
+    $("city").selectedIndex=-1;
+    $("mode").value="live";
+    refresh();
+   }catch(error){
+    $("status").textContent="위치 조회 실패: "+error.message;
+   }
+  };
+
+  drawFavorites();
+ }
+
+ // STEP 06: 도시 검색과 온도 단위
+ if(level>=6){
+  $("unit").onchange=()=>{
+   unit=$("unit").value;
+   draw();
+  };
+
+  $("search").onclick=async()=>{
+   const name=$("keyword").value.trim();
+   if(name.length<2){
+    $("status").textContent="도시 이름을 두 글자 이상 입력하세요.";
+    return;
+   }
+
+   $("search").disabled=true;
+
+   try{
+    const url="https://geocoding-api.open-meteo.com/v1/search?"+
+     new URLSearchParams({
+      name,count:"8",language:"ko",format:"json"
+     });
+
+    const response=await request(url);
+    const root=$("searchResults");
+    root.replaceChildren();
+
+    if(!response.results?.length){
+     add(root,"p","검색 결과가 없습니다.");
+    }
+
+    for(const r of response.results||[]){
+     const p={
+      id:"city-"+r.id,
+      name:[r.name,r.admin1,r.country].filter(Boolean).join(" · "),
+      lat:r.latitude,lon:r.longitude
+     };
+
+     const button=add(root,"button",p.name);
+
+     button.onclick=()=>{
+      city=p;
+      $("city").selectedIndex=-1;
+      $("mode").value="live";
+      refresh();
+     };
+    }
+   }catch(e){
+    $("status").textContent="도시 검색 실패: "+e.message;
+   }finally{$("search").disabled=false}
+  };
+ }
+
+ refresh();
+}
+
+function navigationApp(level){
+ const {$,add,load,store,request,location,options}=helpers();
+
+ // 가상 지도 좌표와 실제 지리 좌표를 구분한다.
+ const nodes=[
+  {id:"A",name:"경복궁",x:40,y:45,lat:37.5796,lon:126.9770},
+  {id:"B",name:"광화문",x:160,y:45,lat:37.5710,lon:126.9769},
+  {id:"C",name:"종각",x:290,y:45,lat:37.5702,lon:126.9828},
+  {id:"D",name:"서울시청",x:160,y:190,lat:37.5663,lon:126.9779},
+  {id:"E",name:"명동",x:290,y:190,lat:37.5609,lon:126.9862},
+  {id:"F",name:"서울역",x:40,y:190,lat:37.5547,lon:126.9707}
+ ];
+
+ // [시작 정점, 끝 정점, 교육용 거리 km]
+ const edges=[
+  ["A","B",1],["B","C",1.4],["A","F",4],
+  ["B","D",0.8],["C","E",1],["D","E",1.1],["D","F",1.3]
+ ];
+
+ let from=nodes[0],to=nodes[5];
+ let map=null,layers=null,leafletPromise=null;
+ let revision=0,lastRequest=0;
+
+ let history=load("navigation-lab-history",[]);
+ if(!Array.isArray(history))history=[];
+
+ const find=id=>nodes.find(n=>n.id===id);
+
+ // STEP 03: 다익스트라 알고리즘
+ function dijkstra(start,end){
+  const dist={},prev={};
+  const unvisited=new Set(nodes.map(n=>n.id));
+
+  nodes.forEach(n=>dist[n.id]=Infinity);
+  dist[start]=0;
+
+  while(unvisited.size){
+   const u=[...unvisited].reduce((a,b)=>
+    dist[a]<=dist[b]?a:b
+   );
+
+   if(!Number.isFinite(dist[u]))break;
+   unvisited.delete(u);
+
+   if(u===end)break;
+
+   for(const [a,b,w] of edges){
+    const v=a===u?b:b===u?a:null;
+
+    // 현재 정점에서 이웃 정점으로 가는 거리 완화
+    if(v&&unvisited.has(v)&&dist[u]+w<dist[v]){
+     dist[v]=dist[u]+w;
+     prev[v]=u;
+    }
+   }
+  }
+
+  if(!Number.isFinite(dist[end]))return null;
+
+  const path=[end];
+
+  while(path[0]!==start){
+   path.unshift(prev[path[0]]);
+  }
+
+  return {path,distance:dist[end]};
+ }
+
+ // SVG 가상 도로망 렌더링
+ function graph(path=[]){
+  const root=$("graph");
+  root.replaceChildren();
+
+  const ns="http://www.w3.org/2000/svg";
+
+  function shape(parent,tag,attrs,text){
+   const e=document.createElementNS(ns,tag);
+
+   Object.entries(attrs).forEach(([k,v])=>
+    e.setAttribute(k,String(v))
+   );
+
+   if(text!==undefined)e.textContent=text;
+   parent.append(e);return e;
+  }
+
+  const svg=shape(root,"svg",{viewBox:"0 0 330 245"});
+
+  shape(svg,"rect",{
+   width:330,height:245,fill:"#f1f3ef"
+  });
+
+  for(const [a,b,w] of edges){
+   const p=find(a),q=find(b);
+   const active=path.some((n,i)=>
+    i>0&&((n===a&&path[i-1]===b)||
+          (n===b&&path[i-1]===a))
+   );
+
+   shape(svg,"line",{
+    x1:p.x,y1:p.y,x2:q.x,y2:q.y,
+    stroke:active?"#2875da":"#c1c9cc",
+    "stroke-width":active?8:5,
+    "stroke-linecap":"round"
+   });
+
+   if(level>=3){
+    shape(svg,"text",{
+     x:(p.x+q.x)/2+8,y:(p.y+q.y)/2-8,
+     "font-size":10,fill:"#526478",
+     "text-anchor":"middle"
+    },w+"km");
+   }
+  }
+
+  for(const n of nodes){
+   shape(svg,"circle",{
+    cx:n.x,cy:n.y,r:13,
+    fill:n.id===from.id?"#2563eb":
+     n.id===to.id?"#d84c4c":"#8296ad",
+    stroke:"white","stroke-width":3
+   });
+
+   shape(svg,"text",{
+    x:n.x,y:n.y+4,
+    "text-anchor":"middle",fill:"white",
+    "font-size":11,"font-weight":"bold"
+   },n.id);
+
+   shape(svg,"text",{
+    x:n.x,y:n.y+28,
+    "text-anchor":"middle",fill:"#243b55",
+    "font-size":12
+   },n.name);
+  }
+ }
+
+ function summary(distance,time,message){
+  $("distance").textContent=distance;
+  $("duration").textContent=time;
+  $("status").textContent=message;
+ }
+
+ function clearSteps(){
+  $("routeSteps").replaceChildren();
+ }
+
+ // STEP 04: Leaflet 라이브러리 로딩
+ function leaflet(){
+  if(window.L)return Promise.resolve(window.L);
+  if(leafletPromise)return leafletPromise;
+
+  leafletPromise=new Promise((resolve,reject)=>{
+   const css=document.createElement("link");
+   css.rel="stylesheet";
+   css.href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+   document.head.append(css);
+
+   const script=document.createElement("script");
+   script.src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+
+   script.onload=()=>resolve(window.L);
+
+   script.onerror=()=>{
+    leafletPromise=null;
+    reject(Error("지도 라이브러리 로딩 실패"));
+   };
+
+   document.head.append(script);
+  });
+
+  return leafletPromise;
+ }
+
+ async function initMap(){
+  const L=await leaflet();
+
+  if(!map){
+   map=L.map("realMap").setView([37.5665,126.978],13);
+
+   const tiles=L.tileLayer(
+    "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {
+     maxZoom:19,
+     attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+    }
+   );
+
+   tiles.on("tileerror",()=>{
+    if($("mode").value==="live"){
+     $("tileStatus").textContent="일부 지도 타일을 불러오지 못했습니다.";
+    }
+   });
+
+   tiles.addTo(map);
+   layers=L.layerGroup().addTo(map);
+  }
+
+  map.invalidateSize();
+ }
+
+ function markers(){
+  layers.clearLayers();
+
+  const a=[from.lat,from.lon];
+  const b=[to.lat,to.lon];
+
+  // 외부 입력 문자열은 textContent로 안전하게 표시
+  const aLabel=document.createElement("span");
+  aLabel.textContent=from.name;
+
+  const bLabel=document.createElement("span");
+  bLabel.textContent=to.name;
+
+  L.marker(a).bindPopup(aLabel).addTo(layers);
+  L.marker(b).bindPopup(bLabel).addTo(layers);
+
+  map.fitBounds([a,b],{padding:[30,30],maxZoom:16});
+ }
+
+ function drawHistory(){
+  if(level<6)return;
+  const root=$("history");
+  root.replaceChildren();
+
+  history.forEach(item=>{
+   const a=find(item.from),b=find(item.to);
+   if(!a||!b)return;
+
+   const btn=add(root,"button",a.name+" → "+b.name);
+
+   btn.onclick=()=>{
+    from=a;to=b;
+    $("from").value=a.id;
+    $("to").value=b.id;
+    selectionChanged();
+   };
+  });
+ }
+
+ function remember(){
+  // GPS의 정확한 위치는 저장하지 않는다.
+  if(level<6||from.id==="gps"||to.id==="gps")return;
+
+  history=history.filter(p=>
+   !(p.from===from.id&&p.to===to.id)
+  );
+
+  history.unshift({from:from.id,to:to.id});
+  history=history.slice(0,10);
+
+  store("navigation-lab-history",history);
+  drawHistory();
+ }
+
+ function selectionChanged(){
+  revision++;clearSteps();
+  summary("—","—","출발지와 도착지를 선택했습니다.");
+
+  if(level>=4&&$("mode").value==="live"){
+   if(map)markers();
+  }else graph();
+ }
+
+ // STEP 05: 실제 경로 탐색
+ async function route(){
+  const token=++revision;
+
+  clearSteps();
+
+  if(from.id===to.id||
+   (from.lat===to.lat&&from.lon===to.lon)){
+   if(layers)layers.clearLayers();
+   graph();
+   summary("—","—","출발지와 도착지가 동일합니다.");
+   return;
+  }
+
+  const live=level>=4&&$("mode").value==="live";
+
+  if(!live){
+   if(from.id==="gps"||to.id==="gps"){
+    summary("—","—","GPS 위치는 실제 지도 모드에서 사용하세요.");
+    return;
+   }
+
+   if(level<3){
+    graph();
+    summary("—","—","최단 경로 기능은 STEP 03에서 구현합니다.");
+    return;
+   }
+
+   const result=dijkstra(from.id,to.id);
+
+   if(!result){
+    summary("—","—","모의 경로가 없습니다.");
+    return;
+   }
+
+   graph(result.path);
+
+   // 평균 속도를 30km/h로 가정한 모의 시간
+   const minutes=Math.round(result.distance/30*60);
+
+   summary(result.distance.toFixed(1)+" km",minutes+"분",
+    "가상 도로망 최단 경로: "+
+    result.path.map(id=>find(id).name).join(" → ")+
+    " (가정 속도 30km/h)");
+
+   remember();return;
+  }
+
+  try{
+   await initMap();
+   if(token!==revision)return;
+
+   markers();
+
+   if(level===4){
+    L.polyline([
+     [from.lat,from.lon],[to.lat,to.lon]
+    ],{
+     color:"#2875da",dashArray:"8 6",weight:4
+    }).addTo(layers);
+
+    summary("—","—","두 지점의 직선 연결입니다. 실제 도로 경로가 아닙니다.");
+    return;
+   }
+
+   // 공개 데모 서버로 반복 요청하지 않도록 제한
+   if(Date.now()-lastRequest<1100){
+    summary("—","—","요청 간격을 두고 다시 탐색하세요.");
+    return;
+   }
+
+   lastRequest=Date.now();
+
+   summary("—","—","OSRM 자동차 경로 조회 중");
+
+   // OSRM은 경도, 위도 순서로 좌표를 받는다.
+   const coord=from.lon+","+from.lat+";"+
+    to.lon+","+to.lat;
+
+   const url="https://router.project-osrm.org/route/v1/driving/"+
+    coord+"?overview=full&geometries=geojson&steps=true";
+
+   const response=await request(url);
+
+   if(token!==revision)return;
+
+   if(response.code!=="Ok"||!response.routes?.length){
+    throw Error("자동차 경로가 없습니다.");
+   }
+
+   const result=response.routes[0];
+
+   // GeoJSON 경도·위도 좌표를 Leaflet이 처리한다.
+   const path=L.geoJSON(result.geometry,{
+    style:{color:"#2875da",weight:6,opacity:.9}
+   }).addTo(layers);
+
+   map.fitBounds(path.getBounds(),{padding:[25,25]});
+
+   summary((result.distance/1000).toFixed(2)+" km",
+    Math.ceil(result.duration/60)+"분",
+    "OSRM 자동차 경로 · 실시간 교통 미반영 예상 시간");
+
+   // 구간별 안내 데이터 출력
+   result.legs.flatMap(leg=>leg.steps).forEach((s,i)=>{
+    const info=(i+1)+". "+
+     (s.name||"도로명 없음")+" / "+
+     (s.maneuver?.type||"")+
+     (s.maneuver?.modifier?" · "+s.maneuver.modifier:"")+
+     " / "+Math.round(s.distance)+"m";
+
+    add($("routeSteps"),"div",info,"list-item");
+   });
+
+   remember();
+  }catch(error){
+   if(token!==revision)return;
+
+   if(layers)layers.clearLayers();
+
+   summary("—","—","실제 경로 조회 실패: "+error.message);
+  }
+ }
+
+ options($("from"),nodes);
+ options($("to"),nodes);
+
+ $("from").value=from.id;
+ $("to").value=to.id;
+
+ $("from").onchange=()=>{
+  from=find($("from").value);
+  selectionChanged();
+ };
+
+ $("to").onchange=()=>{
+  to=find($("to").value);
+  selectionChanged();
+ };
+
+ $("swap").onclick=()=>{
+  if(from.id==="gps"){
+   $("status").textContent="GPS 출발지에서는 위치 교환을 지원하지 않습니다.";
+   return;
+  }
+
+  [from,to]=[to,from];
+  $("from").value=from.id;
+  $("to").value=to.id;
+  selectionChanged();
+ };
+
+ $("route").onclick=async()=>{
+  $("route").disabled=true;
+  try{await route()}
+  finally{$("route").disabled=false}
+ };
+
+ if(level>=4){
+  $("mode").onchange=async()=>{
+   revision++;clearSteps();
+
+   const live=$("mode").value==="live";
+
+   $("graph").hidden=live;
+   $("realMap").hidden=!live;
+   $("tileStatus").textContent="";
+
+   if(live){
+    const token=revision;
+    try{
+     await initMap();
+     if(token!==revision)return;
+     markers();
+     summary("—","—","실제 지도 모드. 경로 탐색 버튼을 누르세요.");
+    }catch(error){
+     if(token!==revision)return;
+     summary("—","—",error.message);
+    }
+   }else{
+    if(from.id==="gps"){
+     from=nodes[0];
+     $("from").value=from.id;
+    }
+
+    graph();
+    summary("—","—","교육용 가상 도로망");
+   }
+  };
+ }
+
+ // STEP 06: GPS 출발지와 검색 기록
+ if(level>=6){
+  $("gps").onclick=async()=>{
+   try{
+    const coords=await location();
+
+    from={
+     id:"gps",name:"현재 위치",
+     lat:coords.latitude,lon:coords.longitude
+    };
+
+    $("from").selectedIndex=-1;
+    $("mode").value="live";
+
+    await $("mode").onchange();
+
+    $("status").textContent=
+     "GPS 출발지를 설정했습니다. 경로 탐색 시 좌표가 OSRM으로 전송됩니다.";
+   }catch(error){
+    $("status").textContent="위치 조회 실패: "+error.message;
+   }
+  };
+
+  $("clearHistory").onclick=()=>{
+   history=[];
+   store("navigation-lab-history",history);
+   drawHistory();
+  };
+
+  drawHistory();
+ }
+
+ graph();
+
+ if(level>=3)route();
+}
+
+function weatherBody(level){
+ return `
+ <main class="layout">
+  <section class="panel">
+   <h2>날씨 조회 설정</h2>
+
+   ${level>=2?`
+    <label>지역 선택<select id="city"></select></label>
+   `:"<p>서울 날씨 기본 화면</p>"}
+
+   ${level>=4?`
+    <label>데이터 모드
+     <select id="mode">
+      <option value="demo">오프라인 실습</option>
+      <option value="live">실제 날씨 API</option>
+     </select>
+    </label>
+    <button class="primary" id="refresh">날씨 새로고침</button>
+   `:""}
+
+   ${level>=5?`
+    <div class="controls">
+     <button id="gps">현재 위치 실제 날씨</button>
+     <button id="favorite">즐겨찾기 추가</button>
+    </div>
+    <p class="note">GPS 조회 시 위치 좌표가 날씨 API에 전송됩니다.</p>
+    <h3>즐겨찾기</h3>
+    <div id="favorites"></div>
+   `:""}
+
+   ${level>=6?`
+    <label>도시 검색
+     <input id="keyword" placeholder="Seoul, Tokyo, 서울 등">
+    </label>
+    <button id="search">검색</button>
+    <div id="searchResults" class="controls"></div>
+
+    <label>온도 단위
+     <select id="unit">
+      <option value="C">섭씨 °C</option>
+      <option value="F">화씨 °F</option>
+     </select>
+    </label>
+   `:""}
+
+   <div class="status" id="status" role="status"></div>
+   <p class="note">
+    실제 데이터 제공:
+    <a href="https://open-meteo.com/" target="_blank"
+       rel="noopener">Open-Meteo</a>
+   </p>
+  </section>
+
+  <section class="panel">
+   <span class="badge" id="source"></span>
+   <div style="height:12px"></div>
+   <div id="weatherResult"></div>
+  </section>
+ </main>`;
+}
+
+function navigationBody(level){
+ return `
+ <main class="layout">
+  <section class="panel">
+   <h2>경로 탐색 설정</h2>
+
+   <label>출발지<select id="from"></select></label>
+   <label>도착지<select id="to"></select></label>
+
+   <div class="controls">
+    <button id="swap">출발·도착 교환</button>
+    <button id="route" class="primary">경로 탐색</button>
+   </div>
+
+   ${level>=4?`
+    <label>지도 모드
+     <select id="mode">
+      <option value="demo">오프라인 가상 도로망</option>
+      <option value="live">실제 지도</option>
+     </select>
+    </label>
+    <p class="note">실제 지도는 인터넷 연결이 필요합니다.</p>
+   `:""}
+
+   ${level>=6?`
+    <button id="gps">GPS를 출발지로 설정</button>
+    <p class="note">경로 탐색 시 좌표가 외부 API로 전달됩니다.</p>
+    <h3 style="margin-top:16px">최근 검색 기록</h3>
+    <div id="history" class="controls"></div>
+    <button id="clearHistory">기록 삭제</button>
+   `:""}
+
+   <p class="status" id="status" role="status"></p>
+   <p class="note">교육용 경로 탐색 앱입니다. 운전 중 사용하지 마세요.</p>
+  </section>
+
+  <section class="panel">
+   <h2>지도 및 이동 경로</h2>
+   <div id="graph"></div>
+   <div id="realMap" hidden></div>
+   <p class="note" id="tileStatus"></p>
+
+   <div class="summary">
+    <div>이동 거리<strong id="distance">—</strong></div>
+    <div>예상 소요 시간<strong id="duration">—</strong></div>
+   </div>
+
+   <h3>경로 안내</h3>
+   <div id="routeSteps"></div>
+   <p class="note">실제 경로: OSRM / 지도: OpenStreetMap</p>
+  </section>
+ </main>`;
+}
+
+function staticBody(type){
+ if(type==="weather"){
+  return `
+   <main style="max-width:430px">
+    <div class="panel">
+     <p class="badge">교육용 모의 날씨</p>
+     <div class="hero">
+      <p>서울</p>
+      <div class="temp">23°C</div>
+      <h2>구름 조금</h2>
+      <p>최고 25°C / 최저 16°C</p>
+      <div class="metrics">
+       <div class="metric">습도<strong>56%</strong></div>
+       <div class="metric">풍속<strong>8km/h</strong></div>
+       <div class="metric">체감<strong>22°C</strong></div>
+      </div>
+     </div>
+     <p>HTML과 CSS를 이용한 정적 날씨 화면</p>
+    </div>
+   </main>`;
+ }
+
+ return `
+  <main style="max-width:470px">
+   <div class="panel">
+    <label>출발지<input value="경복궁" readonly></label>
+    <label>도착지<input value="서울역" readonly></label>
+
+    <!-- 실제 도로가 아닌 SVG 실습용 가상 지도 -->
+    <svg viewBox="0 0 330 260">
+     <rect width="330" height="260" fill="#f0f2ed"/>
+     <g fill="#dce5dd">
+      <rect x="15" y="15" width="95" height="75" rx="7"/>
+      <rect x="140" y="15" width="170" height="75" rx="7"/>
+      <rect x="15" y="125" width="95" height="110" rx="7"/>
+      <rect x="140" y="125" width="170" height="110" rx="7"/>
+     </g>
+
+     <g stroke="white" stroke-width="18" fill="none">
+      <path d="M0 105H330 M125 0V260 M250 0V260"/>
+     </g>
+
+     <path d="M125 35V105H250V220"
+      fill="none" stroke="#2875da" stroke-width="7"/>
+
+     <circle cx="125" cy="35" r="10" fill="#2563eb"
+      stroke="white" stroke-width="3"/>
+
+     <circle cx="250" cy="220" r="10" fill="#d84c4c"
+      stroke="white" stroke-width="3"/>
+
+     <g fill="#243b55" font-size="13">
+      <text x="140" y="35">경복궁</text>
+      <text x="200" y="245">서울역</text>
+     </g>
+    </svg>
+
+    <div class="summary">
+     <div>모의 거리<strong>3.2 km</strong></div>
+     <div>모의 시간<strong>12분</strong></div>
+    </div>
+
+    <button disabled>경로 탐색 (STEP 03)</button>
+    <p class="note">HTML/CSS 정적 화면 · 가상 지도</p>
+   </div>
+  </main>`;
+}
+
+function htmlDoc(title,css,body,js=""){
+ return '<!DOCTYPE html><html lang="ko"><head>'+
+  '<meta charset="UTF-8">'+
+  '<meta name="viewport" content="width=device-width,initial-scale=1">'+
+  '<title>'+title+'</title><style>'+css+
+  '</style></head><body>'+body+
+  (js?"<scr"+"ipt>"+js+"</scr"+"ipt>":"")+
+  '</body></html>';
+}
+
+function buildStage(type,level){
+ const c=COURSES[type];
+ const lesson=c.lessons[level-1];
+
+ const head=`
+  <header>
+   <small>STEP 0${level} / 06</small>
+   <h1>${c.name}</h1>
+   <p>${lesson[0]}</p>
+  </header>`;
+
+ if(level===1){
+  return htmlDoc(c.name,APP_CSS,head+staticBody(type));
+ }
+
+ const body=head+(type==="weather"?
+  weatherBody(level):navigationBody(level));
+
+ const fn=type==="weather"?weatherApp:navigationApp;
+
+ const js=helpers.toString()+"\n"+
+  fn.toString()+"\n"+fn.name+"("+level+");";
+
+ return htmlDoc(c.name,APP_CSS,body,js);
+}
+
+function download(data,name,mime="text/html;charset=utf-8"){
+ const blob=data instanceof Blob?data:new Blob([data],{type:mime});
+
+ const url=URL.createObjectURL(blob);
+ const a=document.createElement("a");
+ a.href=url;a.download=name;
+
+ document.body.append(a);
+ a.click();a.remove();
+
+ setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+function crc32(bytes){
+ let crc=0xffffffff;
+
+ for(const byte of bytes){
+  crc^=byte;
+
+  for(let i=0;i<8;i++){
+   crc=(crc>>>1)^((crc&1)?0xedb88320:0);
+  }
+ }
+
+ return (crc^0xffffffff)>>>0;
+}
+
+function zip(entries){
+ const encoder=new TextEncoder();
+ const blocks=[],central=[];
+ let offset=0,size=0;
+
+ for(const item of entries){
+  const name=encoder.encode(item.name);
+  const bytes=encoder.encode(item.content);
+  const crc=crc32(bytes);
+
+  const local=new Uint8Array(30+name.length);
+  const l=new DataView(local.buffer);
+
+  l.setUint32(0,0x04034b50,true);
+  l.setUint16(4,20,true);
+  l.setUint16(6,0x0800,true);
+  l.setUint16(12,33,true);
+  l.setUint32(14,crc,true);
+  l.setUint32(18,bytes.length,true);
+  l.setUint32(22,bytes.length,true);
+  l.setUint16(26,name.length,true);
+
+  local.set(name,30);
+  blocks.push(local,bytes);
+
+  const dir=new Uint8Array(46+name.length);
+  const d=new DataView(dir.buffer);
+
+  d.setUint32(0,0x02014b50,true);
+  d.setUint16(4,20,true);
+  d.setUint16(6,20,true);
+  d.setUint16(8,0x0800,true);
+  d.setUint16(14,33,true);
+  d.setUint32(16,crc,true);
+  d.setUint32(20,bytes.length,true);
+  d.setUint32(24,bytes.length,true);
+  d.setUint16(28,name.length,true);
+  d.setUint32(42,offset,true);
+
+  dir.set(name,46);
+  central.push(dir);
+
+  offset+=local.length+bytes.length;
+  size+=dir.length;
+ }
+
+ const end=new Uint8Array(22);
+ const e=new DataView(end.buffer);
+
+ e.setUint32(0,0x06054b50,true);
+ e.setUint16(8,entries.length,true);
+ e.setUint16(10,entries.length,true);
+ e.setUint32(12,size,true);
+ e.setUint32(16,offset,true);
+
+ return new Blob([...blocks,...central,end],{
+  type:"application/zip"
+ });
+}
+
+function courseApp(type){
+ const $=id=>document.getElementById(id);
+ const course=COURSES[type];
+
+ let current=1,source="";
+
+ course.lessons.forEach((lesson,i)=>{
+  const button=document.createElement("button");
+  button.textContent="STEP 0"+(i+1);
+  button.onclick=()=>show(i+1);
+  $("tabs").append(button);
+ });
+
+ function show(n){
+  current=n;
+  const lesson=course.lessons[n-1];
+
+  $("number").textContent="STEP 0"+n+" / 06";
+  $("title").textContent=lesson[0];
+  $("objective").textContent=lesson[1];
+  $("concept").textContent=lesson[2];
+  $("prompt").textContent=lesson[3];
+  $("exercise").textContent=lesson[4];
+
+  source=buildStage(type,n);
+
+  $("sourceCode").textContent=source;
+  $("appFrame").srcdoc=source;
+
+  [...$("tabs").children].forEach((b,i)=>
+   b.classList.toggle("active",i===n-1)
+  );
+ }
+
+ async function copy(text){
+  try{
+   await navigator.clipboard.writeText(text);
+   $("status").textContent="복사했습니다.";
+  }catch{
+   $("status").textContent="자동 복사가 제한되었습니다. 텍스트를 직접 선택하여 복사하세요.";
+  }
+ }
+
+ $("copyPrompt").onclick=()=>copy(course.lessons[current-1][3]);
+ $("copySource").onclick=()=>copy(source);
+ $("restart").onclick=()=>$("appFrame").srcdoc=source;
+
+ $("saveStep").onclick=()=>{
+  download(source,course.prefix+"_step"+
+   String(current).padStart(2,"0")+".html");
+ };
+
+ $("saveAll").onclick=()=>{
+  const entries=course.lessons.map((_,i)=>({
+   name:course.prefix+"_step"+
+    String(i+1).padStart(2,"0")+".html",
+   content:buildStage(type,i+1)
+  }));
+
+  entries.push({
+   name:"README.txt",
+   content:course.name+"\n\n"+
+    course.lessons.map((l,i)=>
+     "STEP 0"+(i+1)+" "+l.join("\n")
+    ).join("\n\n")+
+    "\n\n실제 API 및 GPS 실습은 localhost 또는 HTTPS에서 실행하세요."
+  });
+
+  download(zip(entries),course.prefix+"_labs.zip");
+ };
+
+ show(1);
+}
+courseApp("weather");</script></body></html>

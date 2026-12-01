@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eaf2ff">
+  <title>전국 주요 도시 날씨 대시보드</title>
+  <style>
+    /* 기본 색상과 공통 레이아웃 */
+    :root {
+      color-scheme: light;
+      --ink: #17233b;
+      --muted: #71809a;
+      --blue: #4778d8;
+      --panel: rgba(255,255,255,.82);
+      --line: rgba(84,111,160,.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 36px 18px;
+      font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, #dceaff 0, transparent 34%),
+        radial-gradient(circle at 90% 80%, #e6e4ff 0, transparent 30%),
+        linear-gradient(135deg, #f4f8ff, #edf2fb);
+    }
+    .app { width: min(100%, 920px); margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .eyebrow { color: var(--blue); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 5px 0 0; font-size: clamp(1.55rem, 4vw, 2.2rem); }
+    .header-actions { display: flex; align-items: center; gap: 9px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    #regionSelect {
+      padding: 9px 32px 9px 12px; border: 1px solid var(--line);
+      border-radius: 999px; color: var(--ink); background: #fff;
+      font: inherit; font-size: .86rem; cursor: pointer;
+    }
+    #regionSelect:focus-visible { outline: 3px solid #9dbaff; outline-offset: 2px; }
+    .sample-tag { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: #ffffffa8; font-size: .78rem; white-space: nowrap; }
+    .hero {
+      position: relative; overflow: hidden; padding: clamp(24px, 5vw, 42px);
+      border-radius: 28px; color: white;
+      background: linear-gradient(125deg, #477bd8, #6c8de8 58%, #8a9be9);
+      box-shadow: 0 20px 55px rgba(65, 103, 183, .22);
+    }
+    .hero::after { content: "☀"; position: absolute; right: 7%; top: 0; font-size: clamp(8rem, 24vw, 14rem); line-height: 1; opacity: .13; }
+    .place { position: relative; z-index: 1; font-size: .95rem; opacity: .88; }
+    .current { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 22px; }
+    .temperature { font-size: clamp(4rem, 14vw, 7.3rem); font-weight: 750; letter-spacing: -.08em; line-height: 1; }
+    .condition { margin-top: 12px; font-size: 1.12rem; }
+    .weather-icon { font-size: clamp(4rem, 13vw, 7rem); filter: drop-shadow(0 8px 12px #244a9a55); }
+    .range { position: relative; z-index: 1; display: flex; gap: 18px; margin-top: 26px; color: #eef3ff; font-size: .95rem; }
+    .range strong { color: white; margin-left: 5px; }
+    .section-title { margin: 28px 2px 13px; font-size: 1.05rem; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .metric {
+      min-height: 132px; padding: 19px; border: 1px solid var(--line);
+      border-radius: 20px; background: var(--panel);
+      box-shadow: 0 8px 24px rgba(46, 69, 112, .05);
+      backdrop-filter: blur(10px);
+    }
+    .metric-top { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .86rem; }
+    .metric-icon { font-size: 1.15rem; }
+    .metric-value { margin-top: 17px; font-size: clamp(1.35rem, 4vw, 1.8rem); font-weight: 750; letter-spacing: -.04em; }
+    .metric-note { margin-top: 4px; color: var(--muted); font-size: .76rem; }
+    footer { margin-top: 22px; color: var(--muted); text-align: center; font-size: .78rem; line-height: 1.7; }
+
+    /* STEP 02: 시간별 그래프와 예보 목록 스타일 */
+    .forecast-section { margin-top: 30px; }
+    .forecast-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 0 2px 12px; }
+    .forecast-heading .section-title { margin: 5px 0 0; }
+    .forecast-unit { color: var(--muted); font-size: .75rem; white-space: nowrap; }
+    .chart-card { padding: 18px 16px 10px; border: 1px solid var(--line); border-radius: 20px; background: var(--panel); box-shadow: 0 8px 24px rgba(46,69,112,.05); }
+    .chart-legend { display: flex; justify-content: flex-end; gap: 16px; color: var(--muted); font-size: .76rem; }
+    .chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 8px; height: 8px; display: inline-block; border-radius: 50%; }
+    .temp-dot { background: #4778d8; }
+    .rain-dot { background: #55b8b0; }
+    .temperature-chart { width: 100%; overflow: hidden; }
+    .temperature-chart svg { display: block; width: 100%; height: auto; min-height: 150px; }
+    .hourly-list { display: grid; grid-auto-columns: minmax(76px, 1fr); grid-auto-flow: column; gap: 9px; overflow-x: auto; padding: 12px 1px 7px; scrollbar-width: thin; }
+    .hour-card { min-width: 76px; padding: 12px 9px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); text-align: center; }
+    .hour-time { color: var(--muted); font-size: .75rem; }
+    .hour-temp { margin: 9px 0 6px; font-size: 1.1rem; font-weight: 750; }
+    .hour-rain { color: #398f9b; font-size: .75rem; }
+    .weekly-list { display: grid; gap: 8px; }
+    .day-row { display: grid; grid-template-columns: minmax(48px,.8fr) 1fr minmax(110px,1.2fr) minmax(54px,.6fr); align-items: center; gap: 12px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 15px; background: var(--panel); }
+    .day-name { font-weight: 700; font-size: .88rem; }
+    .day-range { display: flex; align-items: center; gap: 9px; font-size: .85rem; }
+    .day-low { color: var(--muted); }
+    .day-bar { height: 6px; overflow: hidden; border-radius: 99px; background: #e7edf8; }
+    .day-bar-fill { height: 100%; border-radius: inherit; background: linear-gradient(90deg,#9db8f0,#4778d8); }
+    .day-rain { color: #398f9b; text-align: right; font-size: .8rem; white-space: nowrap; }
+    @media (max-width: 620px) {
+      .forecast-heading { align-items: flex-start; flex-direction: column; gap: 4px; }
+      .chart-card { padding: 14px 10px 8px; }
+      .day-row { grid-template-columns: 42px 1fr minmax(70px,.8fr); gap: 9px; padding: 12px 10px; }
+      .day-bar { display: none; }
+      .day-rain { font-size: .75rem; }
+    }
+
+    @media (max-width: 620px) {
+      body { padding: 24px 14px; }
+      header { align-items: flex-start; }
+      .header-actions { align-items: flex-end; flex-direction: column; }
+      .sample-tag { font-size: .7rem; padding: 7px 9px; }
+      #regionSelect { font-size: .8rem; }
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .metric { min-height: 118px; padding: 15px; border-radius: 17px; }
+      .current { align-items: flex-start; }
+      .weather-icon { margin-top: 8px; }
+    }
+    @media (max-width: 360px) {
+      .range { gap: 10px; font-size: .85rem; }
+      .metric { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <div class="eyebrow">WEATHER DASHBOARD</div>
+        <h1>오늘의 지역별 날씨</h1>
+      </div>
+      <div class="header-actions">
+        <label class="sr-only" for="regionSelect">지역 선택</label>
+        <select id="regionSelect" aria-label="날씨를 확인할 지역">
+          <option value="서울">서울</option>
+          <option value="부산">부산</option>
+          <option value="제주">제주</option>
+          <option value="대전">대전</option>
+        </select>
+        <div class="sample-tag">학습용 예시 데이터</div>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="현재 날씨">
+      <div class="place" id="placeName">📍 대한민국 · 서울</div>
+      <div class="current">
+        <div>
+          <div class="temperature" id="currentTemp">18°</div>
+          <div class="condition" id="condition">맑음</div>
+        </div>
+        <div class="weather-icon" id="weatherIcon" aria-hidden="true">☀️</div>
+      </div>
+      <div class="range">
+        <span>최고 <strong id="highTemp">21°</strong></span>
+        <span>최저 <strong id="lowTemp">13°</strong></span>
+      </div>
+    </section>
+
+    <h2 class="section-title">상세 기상 정보</h2>
+    <section class="grid" aria-label="상세 기상 정보">
+      <article class="metric">
+        <div class="metric-top"><span class="metric-icon">💧</span> 습도</div>
+        <div class="metric-value" id="humidity">56%</div>
+        <div class="metric-note">상대 습도</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span class="metric-icon">🍃</span> 풍속</div>
+        <div class="metric-value" id="wind">2.4 m/s</div>
+        <div class="metric-note">평균 풍속</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span class="metric-icon">🌡️</span> 체감온도</div>
+        <div class="metric-value" id="feelsLike">17°</div>
+        <div class="metric-note">몸으로 느끼는 온도</div>
+      </article>
+    </section>
+
+
+    <section class="forecast-section" aria-labelledby="hourlyTitle">
+      <div class="forecast-heading">
+        <div>
+          <div class="eyebrow">STEP 02 · HOURLY FORECAST</div>
+          <h2 class="section-title" id="hourlyTitle">24시간 기온 및 강수확률</h2>
+        </div>
+        <span class="forecast-unit">기온 °C · 강수확률 %</span>
+      </div>
+      <div class="chart-card">
+        <div class="chart-legend"><span><i class="legend-dot temp-dot"></i>기온</span><span><i class="legend-dot rain-dot"></i>강수확률</span></div>
+        <div id="temperatureChart" class="temperature-chart" role="img" aria-label="24시간 기온 변화 SVG 그래프"></div>
+      </div>
+      <div id="hourlyForecast" class="hourly-list" aria-label="시간별 기온과 강수확률"></div>
+    </section>
+
+    <section class="forecast-section" aria-labelledby="weeklyTitle">
+      <div class="forecast-heading">
+        <div>
+          <div class="eyebrow">STEP 02 · WEEKLY FORECAST</div>
+          <h2 class="section-title" id="weeklyTitle">7일간 날씨 예보</h2>
+        </div>
+        <span class="forecast-unit">최고 / 최저 · 강수확률</span>
+      </div>
+      <div id="weeklyForecast" class="weekly-list" aria-label="7일간 최고 최저 기온 및 강수확률"></div>
+    </section>
+
+    <footer>
+      <div id="updatedAt">예시 데이터 기준 시각: 2026년 12월 1일 10:00</div>
+      실제 관측값이 아닌 화면 구성 및 JavaScript 학습을 위한 샘플 데이터입니다.
+    </footer>
+  </main>
+
+  <script>
+    // STEP 01: 네 지역의 학습용 날씨 데이터를 객체 배열로 관리합니다.
+    // 각 객체의 속성 구조를 동일하게 유지하면 지역을 바꾸어도 같은 화면을 재사용할 수 있습니다.
+    const weatherByRegion = [
+      {
+        region: "서울",
+        temperature: 18,
+        condition: "맑음",
+        high: 21,
+        low: 13,
+        humidity: 56,
+        windSpeed: 2.4,
+        feelsLike: 17,
+        icon: "☀️",
+        observedAt: "2026년 12월 1일 10:00",
+        hourly: [
+          {time: "00:00", temp: 13, rain: 10}, {time: "01:00", temp: 13, rain: 10}, {time: "02:00", temp: 12, rain: 10}, {time: "03:00", temp: 12, rain: 10}, {time: "04:00", temp: 11, rain: 10}, {time: "05:00", temp: 12, rain: 10}, {time: "06:00", temp: 14, rain: 5}, {time: "07:00", temp: 16, rain: 5}, {time: "08:00", temp: 18, rain: 5}, {time: "09:00", temp: 19, rain: 5}, {time: "10:00", temp: 20, rain: 10}, {time: "11:00", temp: 21, rain: 10}, {time: "12:00", temp: 21, rain: 10}, {time: "13:00", temp: 20, rain: 10}, {time: "14:00", temp: 19, rain: 10}, {time: "15:00", temp: 18, rain: 15}, {time: "16:00", temp: 17, rain: 15}, {time: "17:00", temp: 16, rain: 15}, {time: "18:00", temp: 15, rain: 10}, {time: "19:00", temp: 14, rain: 10}, {time: "20:00", temp: 14, rain: 10}, {time: "21:00", temp: 13, rain: 5}, {time: "22:00", temp: 13, rain: 5}, {time: "23:00", temp: 12, rain: 5}
+        ],
+        daily: [
+          {day: "오늘", high: 21, low: 13, rain: 10}, {day: "수", high: 20, low: 12, rain: 10}, {day: "목", high: 19, low: 11, rain: 20}, {day: "금", high: 18, low: 10, rain: 30}, {day: "토", high: 17, low: 9, rain: 10}, {day: "일", high: 19, low: 11, rain: 5}, {day: "월", high: 20, low: 12, rain: 10}
+        ]
+      },
+      {
+        region: "부산",
+        temperature: 20,
+        condition: "구름 조금",
+        high: 23,
+        low: 16,
+        humidity: 62,
+        windSpeed: 3.1,
+        feelsLike: 19,
+        icon: "🌤️",
+        observedAt: "2026년 12월 1일 10:00",
+        hourly: [
+          {time: "00:00", temp: 16, rain: 10}, {time: "01:00", temp: 16, rain: 10}, {time: "02:00", temp: 16, rain: 10}, {time: "03:00", temp: 15, rain: 10}, {time: "04:00", temp: 15, rain: 5}, {time: "05:00", temp: 16, rain: 5}, {time: "06:00", temp: 17, rain: 5}, {time: "07:00", temp: 18, rain: 5}, {time: "08:00", temp: 20, rain: 10}, {time: "09:00", temp: 21, rain: 10}, {time: "10:00", temp: 22, rain: 10}, {time: "11:00", temp: 23, rain: 10}, {time: "12:00", temp: 23, rain: 10}, {time: "13:00", temp: 22, rain: 10}, {time: "14:00", temp: 22, rain: 10}, {time: "15:00", temp: 21, rain: 10}, {time: "16:00", temp: 20, rain: 15}, {time: "17:00", temp: 19, rain: 15}, {time: "18:00", temp: 18, rain: 15}, {time: "19:00", temp: 18, rain: 10}, {time: "20:00", temp: 17, rain: 10}, {time: "21:00", temp: 17, rain: 10}, {time: "22:00", temp: 16, rain: 10}, {time: "23:00", temp: 16, rain: 10}
+        ],
+        daily: [
+          {day: "오늘", high: 23, low: 16, rain: 10}, {day: "수", high: 22, low: 16, rain: 10}, {day: "목", high: 22, low: 15, rain: 20}, {day: "금", high: 21, low: 15, rain: 30}, {day: "토", high: 20, low: 14, rain: 20}, {day: "일", high: 21, low: 15, rain: 10}, {day: "월", high: 22, low: 16, rain: 10}
+        ]
+      },
+      {
+        region: "제주",
+        temperature: 17,
+        condition: "흐림",
+        high: 19,
+        low: 14,
+        humidity: 74,
+        windSpeed: 4.6,
+        feelsLike: 15,
+        icon: "☁️",
+        observedAt: "2026년 12월 1일 10:00",
+        hourly: [
+          {time: "00:00", temp: 14, rain: 30}, {time: "01:00", temp: 14, rain: 30}, {time: "02:00", temp: 14, rain: 35}, {time: "03:00", temp: 13, rain: 35}, {time: "04:00", temp: 13, rain: 40}, {time: "05:00", temp: 14, rain: 45}, {time: "06:00", temp: 15, rain: 50}, {time: "07:00", temp: 16, rain: 55}, {time: "08:00", temp: 17, rain: 60}, {time: "09:00", temp: 18, rain: 65}, {time: "10:00", temp: 18, rain: 60}, {time: "11:00", temp: 19, rain: 55}, {time: "12:00", temp: 19, rain: 50}, {time: "13:00", temp: 18, rain: 45}, {time: "14:00", temp: 18, rain: 40}, {time: "15:00", temp: 17, rain: 40}, {time: "16:00", temp: 17, rain: 35}, {time: "17:00", temp: 16, rain: 35}, {time: "18:00", temp: 16, rain: 30}, {time: "19:00", temp: 15, rain: 30}, {time: "20:00", temp: 15, rain: 25}, {time: "21:00", temp: 15, rain: 25}, {time: "22:00", temp: 14, rain: 25}, {time: "23:00", temp: 14, rain: 30}
+        ],
+        daily: [
+          {day: "오늘", high: 19, low: 14, rain: 60}, {day: "수", high: 18, low: 13, rain: 70}, {day: "목", high: 17, low: 12, rain: 80}, {day: "금", high: 18, low: 13, rain: 50}, {day: "토", high: 19, low: 14, rain: 30}, {day: "일", high: 20, low: 15, rain: 20}, {day: "월", high: 19, low: 14, rain: 40}
+        ]
+      },
+      {
+        region: "대전",
+        temperature: 16,
+        condition: "구름 많음",
+        high: 20,
+        low: 11,
+        humidity: 51,
+        windSpeed: 1.8,
+        feelsLike: 16,
+        icon: "⛅",
+        observedAt: "2026년 12월 1일 10:00",
+        hourly: [
+          {time: "00:00", temp: 11, rain: 5}, {time: "01:00", temp: 11, rain: 5}, {time: "02:00", temp: 10, rain: 5}, {time: "03:00", temp: 10, rain: 5}, {time: "04:00", temp: 10, rain: 5}, {time: "05:00", temp: 11, rain: 5}, {time: "06:00", temp: 12, rain: 5}, {time: "07:00", temp: 14, rain: 5}, {time: "08:00", temp: 16, rain: 5}, {time: "09:00", temp: 17, rain: 10}, {time: "10:00", temp: 18, rain: 10}, {time: "11:00", temp: 19, rain: 10}, {time: "12:00", temp: 20, rain: 10}, {time: "13:00", temp: 20, rain: 10}, {time: "14:00", temp: 19, rain: 10}, {time: "15:00", temp: 18, rain: 10}, {time: "16:00", temp: 17, rain: 5}, {time: "17:00", temp: 16, rain: 5}, {time: "18:00", temp: 15, rain: 5}, {time: "19:00", temp: 14, rain: 5}, {time: "20:00", temp: 13, rain: 5}, {time: "21:00", temp: 13, rain: 5}, {time: "22:00", temp: 12, rain: 5}, {time: "23:00", temp: 12, rain: 5}
+        ],
+        daily: [
+          {day: "오늘", high: 20, low: 11, rain: 5}, {day: "수", high: 19, low: 10, rain: 10}, {day: "목", high: 18, low: 9, rain: 20}, {day: "금", high: 17, low: 8, rain: 30}, {day: "토", high: 18, low: 9, rain: 10}, {day: "일", high: 20, low: 11, rain: 5}, {day: "월", high: 21, low: 12, rain: 10}
+        ]
+      }
+    ];
+
+    // 선택된 지역 이름과 일치하는 날씨 객체를 배열에서 찾아 반환합니다.
+    function getWeatherByRegion(regionName) {
+      return weatherByRegion.find((weather) => weather.region === regionName);
+    }
+
+    // 전달받은 지역의 날씨 데이터를 각 화면 요소에 반영합니다.
+    function renderWeather(data) {
+      if (!data) return;
+
+      document.getElementById("placeName").textContent = `📍 대한민국 · ${data.region}`;
+      document.getElementById("currentTemp").textContent = `${data.temperature}°`;
+      document.getElementById("condition").textContent = data.condition;
+      document.getElementById("weatherIcon").textContent = data.icon;
+      document.getElementById("highTemp").textContent = `${data.high}°`;
+      document.getElementById("lowTemp").textContent = `${data.low}°`;
+      document.getElementById("humidity").textContent = `${data.humidity}%`;
+      document.getElementById("wind").textContent = `${data.windSpeed.toFixed(1)} m/s`;
+      document.getElementById("feelsLike").textContent = `${data.feelsLike}°`;
+      document.getElementById("updatedAt").textContent =
+        `예시 데이터 기준 시각: ${data.observedAt}`;
+
+      // 24시간의 기온과 강수확률을 가로 스크롤 카드로 표시합니다.
+      document.getElementById("hourlyForecast").innerHTML = data.hourly.map((item) => `
+        <article class="hour-card">
+          <div class="hour-time">${item.time}</div>
+          <div class="hour-temp">${item.temp}°</div>
+          <div class="hour-rain">☂ ${item.rain}%</div>
+        </article>
+      `).join("");
+
+      // SVG 좌표를 계산해 시간별 기온을 선 그래프로 그립니다.
+      // viewBox를 사용하므로 화면 너비가 바뀌어도 그래프 비율이 유지됩니다.
+      const chartWidth = 720, chartHeight = 190;
+      const pad = { left: 32, right: 18, top: 22, bottom: 28 };
+      const temps = data.hourly.map(item => item.temp);
+      const minTemp = Math.floor(Math.min(...temps) - 2);
+      const maxTemp = Math.ceil(Math.max(...temps) + 2);
+      const x = index => pad.left + index * (chartWidth - pad.left - pad.right) / (data.hourly.length - 1);
+      const y = value => pad.top + (maxTemp - value) * (chartHeight - pad.top - pad.bottom) / (maxTemp - minTemp);
+      const points = data.hourly.map((item, index) => `${x(index)},${y(item.temp)}`).join(" ");
+      const area = `${pad.left},${chartHeight-pad.bottom} ${points} ${x(23)},${chartHeight-pad.bottom}`;
+      const yTicks = [minTemp, Math.round((minTemp+maxTemp)/2), maxTemp];
+      const gridLines = yTicks.map(value => `
+        <line x1="${pad.left}" y1="${y(value)}" x2="${chartWidth-pad.right}" y2="${y(value)}" stroke="#dce5f3" stroke-dasharray="4 5"/>
+        <text x="${pad.left-9}" y="${y(value)+4}" text-anchor="end" fill="#71809a" font-size="11">${value}°</text>
+      `).join("");
+      const xLabels = [0, 6, 12, 18, 23].map(index => `
+        <text x="${x(index)}" y="${chartHeight-7}" text-anchor="middle" fill="#71809a" font-size="11">${String(index).padStart(2,"0")}시</text>
+      `).join("");
+      const markers = data.hourly.map((item,index) => `
+        <circle cx="${x(index)}" cy="${y(item.temp)}" r="3.2" fill="#4778d8">
+          <title>${item.time}: ${item.temp}°C, 강수확률 ${item.rain}%</title>
+        </circle>
+      `).join("");
+      document.getElementById("temperatureChart").innerHTML = `
+        <svg viewBox="0 0 ${chartWidth} ${chartHeight}" role="img" aria-label="${data.region} 24시간 기온 변화 그래프">
+          ${gridLines}
+          <polygon points="${area}" fill="#4778d8" opacity=".10"/>
+          <polyline points="${points}" fill="none" stroke="#4778d8" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+          ${markers}
+          ${xLabels}
+        </svg>
+      `;
+
+      // 7일간 최고·최저 기온과 강수확률을 행 단위로 표시합니다.
+      const weeklyHighs = data.daily.map(item => item.high);
+      const weeklyLows = data.daily.map(item => item.low);
+      const rangeMin = Math.min(...weeklyLows);
+      const rangeMax = Math.max(...weeklyHighs);
+      document.getElementById("weeklyForecast").innerHTML = data.daily.map(item => {
+        const left = (item.low - rangeMin) / (rangeMax - rangeMin || 1) * 100;
+        const width = (item.high - item.low) / (rangeMax - rangeMin || 1) * 100;
+        return `
+          <article class="day-row">
+            <div class="day-name">${item.day}</div>
+            <div class="day-range"><strong>${item.high}°</strong><span class="day-low">${item.low}°</span></div>
+            <div class="day-bar" aria-hidden="true"><div class="day-bar-fill" style="margin-left:${left}%;width:${width}%"></div></div>
+            <div class="day-rain">☂ ${item.rain}%</div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    // 지역 선택 메뉴가 변경되면 해당 지역의 날씨 데이터를 다시 표시합니다.
+    document.getElementById("regionSelect").addEventListener("change", (event) => {
+      const selectedWeather = getWeatherByRegion(event.target.value);
+      renderWeather(selectedWeather);
+    });
+
+    // 페이지가 처음 열릴 때 기본 선택 지역인 서울의 날씨를 표시합니다.
+    document.addEventListener("DOMContentLoaded", () => {
+      const initialWeather = getWeatherByRegion("서울");
+      renderWeather(initialWeather);
+    });
+  </script>
+</body>
+</html>

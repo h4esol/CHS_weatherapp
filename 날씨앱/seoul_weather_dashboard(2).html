@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#eaf2ff">
+  <title>전국 주요 도시 날씨 대시보드</title>
+  <style>
+    /* 기본 색상과 공통 레이아웃 */
+    :root {
+      color-scheme: light;
+      --ink: #17233b;
+      --muted: #71809a;
+      --blue: #4778d8;
+      --panel: rgba(255,255,255,.82);
+      --line: rgba(84,111,160,.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 36px 18px;
+      font-family: Pretendard, "Noto Sans KR", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 12% 8%, #dceaff 0, transparent 34%),
+        radial-gradient(circle at 90% 80%, #e6e4ff 0, transparent 30%),
+        linear-gradient(135deg, #f4f8ff, #edf2fb);
+    }
+    .app { width: min(100%, 920px); margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+    .eyebrow { color: var(--blue); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
+    h1 { margin: 5px 0 0; font-size: clamp(1.55rem, 4vw, 2.2rem); }
+    .header-actions { display: flex; align-items: center; gap: 9px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+    #regionSelect {
+      padding: 9px 32px 9px 12px; border: 1px solid var(--line);
+      border-radius: 999px; color: var(--ink); background: #fff;
+      font: inherit; font-size: .86rem; cursor: pointer;
+    }
+    #regionSelect:focus-visible { outline: 3px solid #9dbaff; outline-offset: 2px; }
+    .sample-tag { padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); background: #ffffffa8; font-size: .78rem; white-space: nowrap; }
+    .hero {
+      position: relative; overflow: hidden; padding: clamp(24px, 5vw, 42px);
+      border-radius: 28px; color: white;
+      background: linear-gradient(125deg, #477bd8, #6c8de8 58%, #8a9be9);
+      box-shadow: 0 20px 55px rgba(65, 103, 183, .22);
+    }
+    .hero::after { content: "☀"; position: absolute; right: 7%; top: 0; font-size: clamp(8rem, 24vw, 14rem); line-height: 1; opacity: .13; }
+    .place { position: relative; z-index: 1; font-size: .95rem; opacity: .88; }
+    .current { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-top: 22px; }
+    .temperature { font-size: clamp(4rem, 14vw, 7.3rem); font-weight: 750; letter-spacing: -.08em; line-height: 1; }
+    .condition { margin-top: 12px; font-size: 1.12rem; }
+    .weather-icon { font-size: clamp(4rem, 13vw, 7rem); filter: drop-shadow(0 8px 12px #244a9a55); }
+    .range { position: relative; z-index: 1; display: flex; gap: 18px; margin-top: 26px; color: #eef3ff; font-size: .95rem; }
+    .range strong { color: white; margin-left: 5px; }
+    .section-title { margin: 28px 2px 13px; font-size: 1.05rem; }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 13px; }
+    .metric {
+      min-height: 132px; padding: 19px; border: 1px solid var(--line);
+      border-radius: 20px; background: var(--panel);
+      box-shadow: 0 8px 24px rgba(46, 69, 112, .05);
+      backdrop-filter: blur(10px);
+    }
+    .metric-top { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: .86rem; }
+    .metric-icon { font-size: 1.15rem; }
+    .metric-value { margin-top: 17px; font-size: clamp(1.35rem, 4vw, 1.8rem); font-weight: 750; letter-spacing: -.04em; }
+    .metric-note { margin-top: 4px; color: var(--muted); font-size: .76rem; }
+    footer { margin-top: 22px; color: var(--muted); text-align: center; font-size: .78rem; line-height: 1.7; }
+    @media (max-width: 620px) {
+      body { padding: 24px 14px; }
+      header { align-items: flex-start; }
+      .header-actions { align-items: flex-end; flex-direction: column; }
+      .sample-tag { font-size: .7rem; padding: 7px 9px; }
+      #regionSelect { font-size: .8rem; }
+      .grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .metric { min-height: 118px; padding: 15px; border-radius: 17px; }
+      .current { align-items: flex-start; }
+      .weather-icon { margin-top: 8px; }
+    }
+    @media (max-width: 360px) {
+      .range { gap: 10px; font-size: .85rem; }
+      .metric { padding: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <div>
+        <div class="eyebrow">WEATHER DASHBOARD</div>
+        <h1>오늘의 지역별 날씨</h1>
+      </div>
+      <div class="header-actions">
+        <label class="sr-only" for="regionSelect">지역 선택</label>
+        <select id="regionSelect" aria-label="날씨를 확인할 지역">
+          <option value="서울">서울</option>
+          <option value="부산">부산</option>
+          <option value="제주">제주</option>
+          <option value="대전">대전</option>
+        </select>
+        <div class="sample-tag">학습용 예시 데이터</div>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="현재 날씨">
+      <div class="place" id="placeName">📍 대한민국 · 서울</div>
+      <div class="current">
+        <div>
+          <div class="temperature" id="currentTemp">18°</div>
+          <div class="condition" id="condition">맑음</div>
+        </div>
+        <div class="weather-icon" id="weatherIcon" aria-hidden="true">☀️</div>
+      </div>
+      <div class="range">
+        <span>최고 <strong id="highTemp">21°</strong></span>
+        <span>최저 <strong id="lowTemp">13°</strong></span>
+      </div>
+    </section>
+
+    <h2 class="section-title">상세 기상 정보</h2>
+    <section class="grid" aria-label="상세 기상 정보">
+      <article class="metric">
+        <div class="metric-top"><span class="metric-icon">💧</span> 습도</div>
+        <div class="metric-value" id="humidity">56%</div>
+        <div class="metric-note">상대 습도</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span class="metric-icon">🍃</span> 풍속</div>
+        <div class="metric-value" id="wind">2.4 m/s</div>
+        <div class="metric-note">평균 풍속</div>
+      </article>
+      <article class="metric">
+        <div class="metric-top"><span class="metric-icon">🌡️</span> 체감온도</div>
+        <div class="metric-value" id="feelsLike">17°</div>
+        <div class="metric-note">몸으로 느끼는 온도</div>
+      </article>
+    </section>
+
+    <footer>
+      <div id="updatedAt">예시 데이터 기준 시각: 2026년 12월 1일 10:00</div>
+      실제 관측값이 아닌 화면 구성 및 JavaScript 학습을 위한 샘플 데이터입니다.
+    </footer>
+  </main>
+
+  <script>
+    // STEP 01: 네 지역의 학습용 날씨 데이터를 객체 배열로 관리합니다.
+    // 각 객체의 속성 구조를 동일하게 유지하면 지역을 바꾸어도 같은 화면을 재사용할 수 있습니다.
+    const weatherByRegion = [
+      {
+        region: "서울",
+        temperature: 18,
+        condition: "맑음",
+        high: 21,
+        low: 13,
+        humidity: 56,
+        windSpeed: 2.4,
+        feelsLike: 17,
+        icon: "☀️",
+        observedAt: "2026년 12월 1일 10:00"
+      },
+      {
+        region: "부산",
+        temperature: 20,
+        condition: "구름 조금",
+        high: 23,
+        low: 16,
+        humidity: 62,
+        windSpeed: 3.1,
+        feelsLike: 19,
+        icon: "🌤️",
+        observedAt: "2026년 12월 1일 10:00"
+      },
+      {
+        region: "제주",
+        temperature: 17,
+        condition: "흐림",
+        high: 19,
+        low: 14,
+        humidity: 74,
+        windSpeed: 4.6,
+        feelsLike: 15,
+        icon: "☁️",
+        observedAt: "2026년 12월 1일 10:00"
+      },
+      {
+        region: "대전",
+        temperature: 16,
+        condition: "구름 많음",
+        high: 20,
+        low: 11,
+        humidity: 51,
+        windSpeed: 1.8,
+        feelsLike: 16,
+        icon: "⛅",
+        observedAt: "2026년 12월 1일 10:00"
+      }
+    ];
+
+    // 선택된 지역 이름과 일치하는 날씨 객체를 배열에서 찾아 반환합니다.
+    function getWeatherByRegion(regionName) {
+      return weatherByRegion.find((weather) => weather.region === regionName);
+    }
+
+    // 전달받은 지역의 날씨 데이터를 각 화면 요소에 반영합니다.
+    function renderWeather(data) {
+      if (!data) return;
+
+      document.getElementById("placeName").textContent = `📍 대한민국 · ${data.region}`;
+      document.getElementById("currentTemp").textContent = `${data.temperature}°`;
+      document.getElementById("condition").textContent = data.condition;
+      document.getElementById("weatherIcon").textContent = data.icon;
+      document.getElementById("highTemp").textContent = `${data.high}°`;
+      document.getElementById("lowTemp").textContent = `${data.low}°`;
+      document.getElementById("humidity").textContent = `${data.humidity}%`;
+      document.getElementById("wind").textContent = `${data.windSpeed.toFixed(1)} m/s`;
+      document.getElementById("feelsLike").textContent = `${data.feelsLike}°`;
+      document.getElementById("updatedAt").textContent =
+        `예시 데이터 기준 시각: ${data.observedAt}`;
+    }
+
+    // 지역 선택 메뉴가 변경되면 해당 지역의 날씨 데이터를 다시 표시합니다.
+    document.getElementById("regionSelect").addEventListener("change", (event) => {
+      const selectedWeather = getWeatherByRegion(event.target.value);
+      renderWeather(selectedWeather);
+    });
+
+    // 페이지가 처음 열릴 때 기본 선택 지역인 서울의 날씨를 표시합니다.
+    document.addEventListener("DOMContentLoaded", () => {
+      const initialWeather = getWeatherByRegion("서울");
+      renderWeather(initialWeather);
+    });
+  </script>
+</body>
+</html>
